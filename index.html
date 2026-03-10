@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Matematik Dünyası - Şerife Kara</title>
+    <style>
+        :root { --bg: #ff9ff3; }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; height: 100vh; display: flex; justify-content: center; align-items: center; background-color: var(--bg); transition: background 1s ease; overflow: hidden; }
+        
+        /* Arka Plan Animasyonu */
+        .flower-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        .flower { position: absolute; font-size: 30px; animation: moveUp 10s linear infinite; }
+        @keyframes moveUp { from { transform: translateY(110vh); } to { transform: translateY(-20vh); } }
+
+        /* Kart Tasarımı */
+        .card { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(15px); padding: 30px; border-radius: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); width: 350px; text-align: center; z-index: 1; border: 2px solid white; }
+        .hidden { display: none; }
+        input { width: 90%; padding: 15px; font-size: 24px; text-align: center; border-radius: 15px; border: 2px solid #ddd; margin: 10px 0; }
+        
+        .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 15px 0; }
+        button { padding: 15px; border: none; border-radius: 12px; background: #6c5ce7; color: white; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:active { transform: scale(0.95); }
+        .btn-action { background: #00b894; } /* Gönder */
+        .btn-extra { background: #fdcb6e; color: black; } /* İpucu/Geç/Sil */
+        
+        #feedback { font-size: 50px; margin: 10px 0; height: 60px; }
+        #hint-box { color: #d63031; font-weight: bold; margin: 10px 0; min-height: 40px; }
+    </style>
+</head>
+<body>
+
+    <div class="flower-container" id="flowers"></div>
+
+    <div id="start-screen" class="card">
+        <h1>Matematik Dünyasına Hoş Geldiniz</h1>
+        <p><b>Şerife Kara</b><br>11 Bilişim</p>
+        <button onclick="startGame()" style="width: 100%; background: #6c5ce7;">Oyuna Başla</button>
+    </div>
+
+    <div id="game-screen" class="card hidden">
+        <div id="timer" style="font-weight: bold;">Süre: 60</div>
+        <h2 id="question">?</h2>
+        <input type="text" id="user-input" readonly placeholder="Cevap...">
+        
+        <div class="numpad" id="numpad"></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
+            <button class="btn-extra" onclick="deleteInput()">Sil</button>
+            <button class="btn-extra" onclick="nextQuestion()">Geç</button>
+        </div>
+        <button onclick="checkAnswer()" class="btn-action" style="width: 100%; margin-top:5px;">Gönder</button>
+        <button onclick="showHint()" class="btn-extra" style="width: 100%; margin-top:5px;">İpucu</button>
+        
+        <div id="hint-box"></div>
+        <div id="feedback"></div>
+    </div>
+
+    <div id="end-screen" class="card hidden">
+        <h1>Tebrikler!</h1>
+        <p>100 soruyu tamamladın.</p>
+        <button onclick="location.reload()" style="width: 100%;">Başa Dön</button>
+    </div>
+
+    <script>
+        let score = 0, currentLevel = 0, timeLeft = 60, timer, currentAns;
+        const colors = ['#fab1a0', '#ffeaa7', '#55efc4', '#81ecec', '#74b9ff', '#a29bfe', '#ff7675'];
+
+        // Çiçek oluşturucu
+        for(let i=0; i<10; i++) {
+            let f = document.createElement('div');
+            f.className = 'flower';
+            f.innerText = '🌸';
+            f.style.left = Math.random() * 95 + '%';
+            f.style.animationDelay = Math.random() * 5 + 's';
+            document.getElementById('flowers').appendChild(f);
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            nextQuestion();
+        }
+
+        function nextQuestion() {
+            if (currentLevel >= 100) {
+                document.getElementById('game-screen').classList.add('hidden');
+                document.getElementById('end-screen').classList.remove('hidden');
+                return;
+            }
+            
+            document.body.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            currentLevel++;
+            
+            // Rastgele denklem (Basit)
+            let a = Math.floor(Math.random() * 15) + 1;
+            let b = Math.floor(Math.random() * 20) + 10;
+            document.getElementById('question').innerText = `x + ${a} = ${b}`;
+            currentAns = b - a;
+            
+            document.getElementById('user-input').value = "";
+            document.getElementById('hint-box').innerText = "";
+            timeLeft = 60;
+            clearInterval(timer);
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').innerText = "Süre: " + timeLeft;
+                if(timeLeft <= 0) checkAnswer();
+            }, 1000);
+        }
+
+        // Numpad
+        for(let i=1; i<=9; i++) {
+            let b = document.createElement('button'); b.innerText = i;
+            b.onclick = () => document.getElementById('user-input').value += i;
+            document.getElementById('numpad').appendChild(b);
+        }
+        let z = document.createElement('button'); z.innerText = '0';
+        z.onclick = () => document.getElementById('user-input').value += '0';
+        document.getElementById('numpad').appendChild(z);
+
+        function deleteInput() {
+            let v = document.getElementById('user-input').value;
+            document.getElementById('user-input').value = v.slice(0, -1);
+        }
+
+        function checkAnswer() {
+            clearInterval(timer);
+            let val = document.getElementById('user-input').value;
+            if(parseInt(val) === currentAns) {
+                document.getElementById('feedback').innerText = "🎉🌸";
+                setTimeout(nextQuestion, 1000);
+            } else {
+                document.getElementById('feedback').innerText = "😡";
+                setTimeout(() => document.getElementById('feedback').innerText = "", 1000);
+            }
+        }
+
+        function showHint() {
+            document.getElementById('hint-box').innerText = "Detaylı İpucu: x'i yalnız bırakmak için eşittirin sağındaki sayıdan (" + (currentAns + 5) + "...) soldaki sayıyı çıkar.";
+        }
+    </script>
+</body>
+</html>
